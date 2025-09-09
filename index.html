@@ -5,102 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Attendance Script Generator</title>
   <style>
-    :root{--bg:#0b1020;--panel:#121933;--ink:#e8ecff;--muted:#a9b2d6;--accent:#6ea8fe;--ok:#6ef7a7;--err:#ff8aa0;--border:#243055}
-    *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#090e1b,#0b1020 20%,#0b1020);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Noto Sans",sans-serif;color:var(--ink);}
-    .wrap{max-width:1000px;margin:32px auto;padding:0 16px}
-    .header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-    .logo{width:40px;height:40px;border-radius:10px;background:conic-gradient(from 140deg at 50% 50%,#6ea8fe,#8b6efc,#6ef7a7,#6ea8fe);filter:saturate(1.1)}
-    h1{font-size:clamp(20px,4vw,28px);margin:0}
+    :root{--bg:#0b1020;--panel:#121933;--ink:#e8ecff;--muted:#a9b2d6;--accent:#6ea8fe;--border:#243055}
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#090e1b,#0b1020 20%,#0b1020);font-family:system-ui,sans-serif;color:var(--ink);}
+    .wrap{max-width:900px;margin:32px auto;padding:0 16px}
     .panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:16px}
-    .grid{display:grid;grid-template-columns:1fr;gap:16px}
-    @media (min-width:900px){.grid{grid-template-columns:1.2fr .8fr}}
-    label{display:block;font-weight:600;margin:0 0 8px;color:var(--muted);letter-spacing:.2px}
-    textarea, input[type="text"], input[type="number"], select{width:100%;background:#0b132a;border:1px solid var(--border);color:var(--ink);padding:12px;border-radius:12px;outline:none}
-    textarea{min-height:200px;resize:vertical;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
-    .row{display:flex;gap:12px;flex-wrap:wrap}
-    .row > *{flex:1}
-    .btns{display:flex;gap:10px;flex-wrap:wrap}
-    button{appearance:none;border:none;background:var(--accent);color:#0a1028;padding:12px 14px;border-radius:12px;font-weight:700;cursor:pointer}
-    button.secondary{background:transparent;color:var(--ink);border:1px solid var(--border)}
-    button.ghost{background:transparent;color:var(--muted)}
+    textarea{width:100%;background:#0b132a;border:1px solid var(--border);color:var(--ink);padding:12px;border-radius:12px;resize:vertical;min-height:200px}
+    button{background:var(--accent);border:none;color:#0a1028;padding:12px 16px;border-radius:12px;font-weight:700;cursor:pointer}
+    h1{font-size:24px;margin:0 0 16px}
     .muted{color:var(--muted);font-size:14px}
-    .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px}
-    .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:#0b132a;color:var(--muted);font-size:12px}
-    code.inline{background:#0b132a;border:1px solid var(--border);border-radius:8px;padding:2px 6px;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
-    .ok{color:var(--ok)} .err{color:var(--err)}
-    .out{min-height:220px}
+    #output{min-height:300px}
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="header">
-      <div class="logo" aria-hidden="true"></div>
-      <h1>Attendance Script Generator</h1>
-    </div>
-
+    <h1>Attendance Script Generator</h1>
     <div class="panel">
-      <div class="grid">
-        <section>
-          <label for="rolls">Roll numbers (comma/space/newline separated)</label>
-          <textarea id="rolls" placeholder="e.g. 101, 102 103\n104\n105"></textarea>
-
-          <div class="row" style="margin-top:10px">
-            <div>
-              <label for="padWidth">Zero-pad width (optional)</label>
-              <input id="padWidth" type="number" min="0" step="1" placeholder="0 (off)" />
-            </div>
-            <div>
-              <label for="prefix">Prefix (optional)</label>
-              <input id="prefix" type="text" placeholder="e.g. CS23-" />
-            </div>
-            <div>
-              <label for="suffix">Suffix (optional)</label>
-              <input id="suffix" type="text" placeholder="e.g. -A" />
-            </div>
-          </div>
-
-          <div class="row" style="margin-top:10px">
-            <div>
-              <label for="mode">Target pattern</label>
-              <select id="mode">
-                <option value="auto" selected>Auto (try value, data-roll, row text)</option>
-                <option value="value">Checkbox value matches roll</option>
-                <option value="data">Checkbox data-roll matches roll</option>
-                <option value="text">Row text contains roll</option>
-              </select>
-            </div>
-            <div>
-              <label for="tableSel">Scope selector (optional)</label>
-              <input id="tableSel" type="text" placeholder="e.g. table#attendance" />
-            </div>
-          </div>
-
-          <div class="btns" style="margin-top:14px">
-            <button id="gen">Generate Script</button>
-            <button id="copy" class="secondary">Copy</button>
-            <button id="clear" class="ghost">Clear</button>
-            <button id="demo" class="ghost">Fill demo data</button>
-          </div>
-
-          <div class="foot">
-            <span class="muted">Tip: Paste the generated snippet into your target page's <code class="inline">DevTools → Console</code>.</span>
-            <span class="chip" id="count">0 rolls</span>
-          </div>
-        </section>
-
-        <section>
-          <label for="output">Generated JavaScript (paste into Console)</label>
-          <textarea id="output" class="out" readonly placeholder="Your script will appear here…"></textarea>
-          <div class="muted" style="margin-top:8px">
-            <strong>Disclaimer:</strong> Use only where you have permission. Review the code before running.
-          </div>
-        </section>
+      <label for="rolls">Roll numbers (comma, space, or newline separated)</label>
+      <textarea id="rolls" placeholder="Paste roll numbers here…"></textarea>
+      <div style="margin-top:12px">
+        <button id="gen">Generate Script</button>
+        <button id="copy">Copy</button>
+        <button id="clear">Clear</button>
       </div>
+      <div style="margin-top:20px">
+        <label for="output">Generated JavaScript</label>
+        <textarea id="output" readonly placeholder="Your script will appear here…"></textarea>
+      </div>
+      <p class="muted">Tip: Copy and paste the script into your browser console on the attendance page.</p>
     </div>
-
-    <p class="muted" style="margin-top:10px">
-      Works on most table/list UIs. The snippet tries common patterns and checks corresponding checkboxes when a row/element matches a roll.
-    </p>
   </div>
 
   <script>
@@ -113,68 +46,46 @@
         .filter(Boolean);
     }
 
-    function applyPadPrefixSuffix(rolls, width, prefix, suffix){
-      const pad = (n)=> width>0 ? n.toString().padStart(width,'0') : n.toString();
-      return rolls.map(r=>`${prefix||''}${/^[0-9]+$/.test(r)?pad(r):r}${suffix||''}`);
+    function buildSnippet(rolls){
+      const rollsJson = JSON.stringify(rolls, null, 2);
+      return `let presentRollNumbers = ${rollsJson};
+
+document.querySelectorAll("select[name='lectureAttended[]']").forEach(select => {
+  let row = select.closest("tr");
+  if (row) {
+    let rollNumberTd = row.querySelector("td:nth-child(3)");
+    if (rollNumberTd) {
+      let rollNumber = rollNumberTd.innerText.trim();
+      if (presentRollNumbers.includes(rollNumber)) {
+        // Find the option whose value ends with '|1' (assuming this signifies 'present')
+        select.value = [...select.options].find(option => option.value.endsWith("|1"))?.value || select.value;
+      }
     }
-
-    function buildSnippet(rolls, {padWidth=0,prefix='',suffix='',mode='auto',scope=''}){
-      const finalRolls = applyPadPrefixSuffix(rolls, Number(padWidth)||0, prefix, suffix);
-      const rollsJson = JSON.stringify(finalRolls);
-      const scopeSel = scope && scope.trim() ? `document.querySelector(${JSON.stringify(scope.trim())}) || document` : 'document';
-
-      // Core marking logic string. Designed to be readable and safe.
-      const core = `(()=>{\n  const SCOPE = ${scopeSel};\n  const rolls = new Set(${rollsJson}.map(String));\n  const isRollIn = (t)=>{ for(const r of rolls){ if(new RegExp('\\\\b'+r.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')+'\\\\b').test(t)) return true; } return false; };\n  let marked=0;\n  const within = (root)=> root || document;\n\n  const tryByValue = ()=> within(SCOPE).querySelectorAll('input[type="checkbox"]').forEach(cb=>{ const v = cb.value || cb.getAttribute('value'); if(v && rolls.has(String(v))) { cb.checked = true; cb.dispatchEvent(new Event('change', {bubbles:true})); marked++; }});\n\n  const tryByData = ()=> within(SCOPE).querySelectorAll('input[type="checkbox"]').forEach(cb=>{ const v = cb.dataset && (cb.dataset.roll || cb.dataset.id); if(v && rolls.has(String(v))) { cb.checked = true; cb.dispatchEvent(new Event('change', {bubbles:true})); marked++; }});\n\n  const tryRowText = ()=> within(SCOPE).querySelectorAll('tr, li, .row, .item').forEach(row=>{ const txt = row.textContent || ''; if(!isRollIn(txt)) return; const cb = row.querySelector('input[type="checkbox"]'); if(cb && !cb.checked){ cb.checked = true; cb.dispatchEvent(new Event('change', {bubbles:true})); marked++; }});\n\n  const report = ()=> console.log('%c✔ Marked '+marked+' checkbox(es)', 'color:#6ef7a7;font-weight:700');\n  ${mode==='value' ? 'tryByValue();' : mode==='data' ? 'tryByData();' : mode==='text' ? 'tryRowText();' : 'tryByValue(); tryByData(); tryRowText();'}\n  report();\n})();`;
-      return core;
+  }
+});
+console.log("✅ Attendance marked for the updated list of roll numbers.");`;
     }
-
-    function refreshCount(){
-      const n = parseRolls($('#rolls').value).length;
-      $('#count').textContent = `${n} roll${n===1?'':'s'}`;
-    }
-
-    $('#rolls').addEventListener('input', refreshCount);
 
     $('#gen').addEventListener('click', ()=>{
       const rolls = parseRolls($('#rolls').value);
-      const padWidth = Number($('#padWidth').value)||0;
-      const prefix = $('#prefix').value;
-      const suffix = $('#suffix').value;
-      const mode = $('#mode').value;
-      const scope = $('#tableSel').value;
-
       if(!rolls.length){
         $('#output').value = '// Add some roll numbers first';
         return;
       }
-      $('#output').value = buildSnippet(rolls, {padWidth, prefix, suffix, mode, scope});
+      $('#output').value = buildSnippet(rolls);
     });
 
     $('#copy').addEventListener('click', async ()=>{
       const val = $('#output').value.trim();
       if(!val) return;
-      try{ await navigator.clipboard.writeText(val); toast('Copied to clipboard'); } catch(e){ toast('Select & press Ctrl+C'); }
+      try{ await navigator.clipboard.writeText(val); alert('Copied to clipboard'); }
+      catch(e){ alert('Select the text and press Ctrl+C'); }
     });
 
-    $('#clear').addEventListener('click', ()=>{ $('#rolls').value=''; $('#output').value=''; refreshCount(); });
-
-    $('#demo').addEventListener('click', ()=>{
-      $('#rolls').value = '101, 102, 103, 104, 105\n201 202 203';
-      $('#padWidth').value = 0;
-      $('#prefix').value = '';
-      $('#suffix').value = '';
-      $('#mode').value = 'auto';
-      $('#tableSel').value = '';
-      refreshCount();
+    $('#clear').addEventListener('click', ()=>{
+      $('#rolls').value = '';
+      $('#output').value = '';
     });
-
-    function toast(msg){
-      const t = document.createElement('div');
-      t.textContent = msg; t.style.position='fixed'; t.style.bottom='18px'; t.style.right='18px'; t.style.padding='10px 12px'; t.style.background='#0b132a'; t.style.border='1px solid var(--border)'; t.style.borderRadius='10px'; t.style.boxShadow='0 8px 24px rgba(0,0,0,.35)'; t.style.color='var(--ink)'; t.style.zIndex=9999; document.body.appendChild(t); setTimeout(()=>t.remove(),1600);
-    }
-
-    // Init
-    refreshCount();
   </script>
 </body>
 </html>
